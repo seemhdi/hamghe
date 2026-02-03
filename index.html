@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>بازی نبرد هوش | نسخه کامل</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #6C63FF;
+            --secondary: #00B4D8;
+            --accent: #FF006E;
+            --dark-bg: #1a0b2e;
+        }
+
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: var(--dark-bg);
+            background-image:
+                radial-gradient(circle at 10% 20%, rgba(108, 99, 255, 0.2) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(0, 180, 216, 0.2) 0%, transparent 40%);
+            color: white;
+            overflow: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Container for mobile-view simulation */
+        #app-root {
+            max-width: 480px;
+            margin: 0 auto;
+            height: 100vh;
+            position: relative;
+            background: rgba(255, 255, 255, 0.03);
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Screen Transitions */
+        .screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            background: transparent;
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.95);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            padding: 20px;
+            overflow-y: auto;
+            z-index: 10;
+        }
+
+        .screen.active {
+            opacity: 1;
+            pointer-events: auto;
+            transform: scale(1);
+            z-index: 20;
+        }
+
+        /* Glassmorphism Components */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+        }
+
+        .glass-btn {
+            background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05));
+            border: 1px solid rgba(255,255,255,0.2);
+            backdrop-filter: blur(5px);
+            transition: transform 0.1s, background 0.2s;
+        }
+        .glass-btn:active { transform: scale(0.96); }
+
+        /* Custom Toggle Switch */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #68D391;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #68D391;
+        }
+
+        /* Animations */
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-10px); } 100% { transform: translateY(0px); } }
+        .animate-float { animation: float 3s ease-in-out infinite; }
+
+        @keyframes slideInUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .slide-up { animation: slideInUp 0.4s ease-out; }
+
+        /* Loader */
+        .loader-ring {
+            display: inline-block; width: 40px; height: 40px;
+        }
+        .loader-ring:after {
+            content: " "; display: block; width: 32px; height: 32px; margin: 4px; border-radius: 50%;
+            border: 3px solid #fff; border-color: #fff transparent #fff transparent; animation: ring 1.2s linear infinite;
+        }
+        @keyframes ring { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .hidden { display: none !important; }
+
+        /* Option buttons specific styles */
+        .option-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .option-btn:hover { background: rgba(255, 255, 255, 0.1); }
+        .option-btn.correct { background: rgba(34, 197, 94, 0.2); border-color: rgba(34, 197, 94, 0.5); }
+        .option-btn.wrong { background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.5); }
+        .option-btn.disabled { opacity: 0.5; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+<div id="app-root">
+
+    <!-- 1. SPLASH SCREEN -->
+    <div id="screen-splash" class="screen active justify-center items-center bg-gray-900 z-50">
+        <div class="text-center">
+            <i class="fas fa-brain text-6xl text-purple-500 mb-4 animate-float"></i>
+            <h1 class="text-3xl font-black text-white tracking-wider mb-2">نبرد هوش</h1>
+            <div class="loader-ring"></div>
+            <p class="text-gray-400 text-xs mt-4">نسخه ۱.۵.۰</p>
+        </div>
+    </div>
+
+    <!-- 2. HOME SCREEN -->
+    <div id="screen-home" class="screen">
+        <!-- Header: Profile & Currency -->
+        <div class="flex justify-between items-center mb-8 pt-2">
+            <div onclick="goToSettings()" class="flex items-center gap-3 glass-btn px-3 py-2 rounded-full cursor-pointer">
+                <img id="home-avatar" src="" class="w-10 h-10 rounded-full bg-white/20">
+                <div class="flex flex-col text-right">
+                    <span id="home-username" class="text-sm font-bold text-white leading-tight">کاربر</span>
+                    <span class="text-[10px] text-green-400">آنلاین</span>
+                </div>
+            </div>
+
+            <div class="glass-btn px-4 py-2 rounded-full flex items-center gap-2 text-yellow-400 font-bold">
+                <span id="home-coins">100</span> <i class="fas fa-coins"></i>
+            </div>
+        </div>
+
+        <!-- Main Banner -->
+        <div class="glass-card p-6 mb-8 text-center relative overflow-hidden group">
+            <div class="absolute top-0 right-0 w-24 h-24 bg-purple-500 rounded-full filter blur-2xl opacity-30 -mr-10 -mt-10"></div>
+            <h2 class="text-2xl font-black mb-2 relative z-10">مسابقه روزانه</h2>
+            <p class="text-sm text-gray-300 mb-4 relative z-10">امروز شانس برنده شدن ۵۰۰ سکه رو داری!</p>
+            <button onclick="startGame('daily')" class="bg-gradient-to-r from-purple-600 to-indigo-600 w-full py-3 rounded-xl font-bold shadow-lg transform transition hover:scale-105 active:scale-95 relative z-10">
+                شروع چالش <i class="fas fa-play mr-2"></i>
+            </button>
+        </div>
+
+        <!-- Mode Selection Grid -->
+        <div class="grid grid-cols-2 gap-4 mb-auto">
+            <button onclick="startGame('general')" class="glass-btn p-4 rounded-2xl flex flex-col items-center gap-3 hover:bg-white/10">
+                <div class="w-12 h-12 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-400 text-2xl">
+                    <i class="fas fa-globe"></i>
+                </div>
+                <span class="font-bold">عمومی</span>
+            </button>
+            <button onclick="startGame('sport')" class="glass-btn p-4 rounded-2xl flex flex-col items-center gap-3 hover:bg-white/10">
+                <div class="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center text-green-400 text-2xl">
+                    <i class="fas fa-futbol"></i>
+                </div>
+                <span class="font-bold">ورزشی</span>
+            </button>
+            <button onclick="startGame('history')" class="glass-btn p-4 rounded-2xl flex flex-col items-center gap-3 hover:bg-white/10">
+                <div class="w-12 h-12 rounded-full bg-orange-500/20 flex items-center justify-center text-orange-400 text-2xl">
+                    <i class="fas fa-landmark"></i>
+                </div>
+                <span class="font-bold">تاریخ</span>
+            </button>
+            <button onclick="showLeaderboard()" class="glass-btn p-4 rounded-2xl flex flex-col items-center gap-3 hover:bg-white/10">
+                 <div class="w-12 h-12 rounded-full bg-yellow-500/20 flex items-center justify-center text-yellow-400 text-2xl">
+                    <i class="fas fa-trophy"></i>
+                </div>
+                <span class="font-bold">برترین‌ها</span>
+            </button>
+        </div>
+
+        <!-- Footer Menu -->
+        <div class="glass-card mt-4 p-3 flex justify-around items-center rounded-2xl">
+            <button class="text-purple-400 flex flex-col items-center gap-1"><i class="fas fa-home text-xl"></i><span class="text-[10px]">خانه</span></button>
+            <button class="text-gray-400 flex flex-col items-center gap-1" onclick="showLeaderboard()"><i class="fas fa-trophy text-xl"></i><span class="text-[10px]">برترین‌ها</span></button>
+            <button class="text-gray-400 flex flex-col items-center gap-1" onclick="goToSettings()"><i class="fas fa-cog text-xl"></i><span class="text-[10px]">تنظیمات</span></button>
+        </div>
+    </div>
+
+    <!-- 3. SETTINGS SCREEN -->
+    <div id="screen-settings" class="screen bg-gray-900">
+        <div class="flex items-center gap-4 mb-8">
+            <button onclick="goHome()" class="glass-btn w-10 h-10 rounded-full flex items-center justify-center"><i class="fas fa-arrow-right"></i></button>
+            <h2 class="text-xl font-bold">تنظیمات</h2>
+        </div>
+
+        <!-- Profile Edit -->
+        <div class="glass-card p-6 mb-6 text-center">
+            <div class="relative w-24 h-24 mx-auto mb-4">
+                <img id="settings-avatar" src="" class="w-full h-full rounded-full border-4 border-purple-500">
+                <div class="absolute bottom-0 right-0 bg-white text-purple-900 rounded-full w-8 h-8 flex items-center justify-center shadow-lg border-2 border-purple-900">
+                    <i class="fas fa-camera text-xs"></i>
+                </div>
+            </div>
+
+            <div class="mb-4 text-right">
+                <label class="text-xs text-gray-400 mb-1 block mr-1">نام کاربری</label>
+                <input type="text" id="input-username" class="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white focus:border-purple-500 focus:outline-none transition text-center" placeholder="نام خود را وارد کنید">
+            </div>
+            <button onclick="saveProfile()" class="bg-purple-600 w-full py-2 rounded-lg font-bold text-sm shadow-lg">ذخیره تغییرات</button>
+        </div>
+
+        <!-- Toggles -->
+        <div class="glass-card p-4 space-y-4">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-400"><i class="fas fa-music"></i></div>
+                    <span class="font-medium">موسیقی و صدا</span>
+                </div>
+                <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                    <input type="checkbox" name="toggle" id="toggle-sound" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer border-gray-500"/>
+                    <label for="toggle-sound" class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-500 cursor-pointer"></label>
+                </div>
+            </div>
+
+            <div class="w-full h-px bg-white/5"></div>
+
+            <div class="flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-red-500/20 flex items-center justify-center text-red-400"><i class="fas fa-trash"></i></div>
+                    <span class="font-medium text-red-300">پاک کردن داده‌ها</span>
+                </div>
+                <button onclick="resetData()" class="text-xs bg-red-500/20 text-red-300 px-3 py-1 rounded-full border border-red-500/30">حذف</button>
+            </div>
+        </div>
+
+        <p class="text-center text-gray-600 text-xs mt-auto mb-4">Version 1.5.0 | Build 2024</p>
+    </div>
+
+    <!-- LEADERBOARD SCREEN -->
+    <div id="screen-leaderboard" class="screen bg-gray-900">
+        <div class="flex items-center gap-4 mb-8">
+            <button onclick="goHome()" class="glass-btn w-10 h-10 rounded-full flex items-center justify-center"><i class="fas fa-arrow-right"></i></button>
+            <h2 class="text-xl font-bold">برترین‌ها</h2>
+        </div>
+        <div class="glass-card p-4 mb-4">
+             <div class="flex justify-between text-gray-400 text-sm mb-2 border-b border-white/10 pb-2">
+                <span>رتبه</span>
+                <span>نام</span>
+                <span>امتیاز</span>
+             </div>
+             <div id="leaderboard-list" class="space-y-3">
+                 <!-- Leaderboard items will be injected here -->
+             </div>
+        </div>
+    </div>
+
+
+    <!-- 4. GAME SCREEN -->
+    <div id="screen-game" class="screen">
+        <div class="flex justify-between items-center mb-6">
+            <button onclick="confirmExit()" class="glass-btn px-3 py-1 rounded-lg text-xs"><i class="fas fa-times ml-1"></i>خروج</button>
+            <div class="bg-purple-600 px-3 py-1 rounded-full text-xs font-bold shadow-lg">
+                <span id="game-category-badge">عمومی</span>
+            </div>
+            <div class="flex items-center gap-3">
+                 <!-- Lives -->
+                <div class="flex items-center text-red-500 text-sm gap-1">
+                    <i class="fas fa-heart" id="life-1"></i>
+                    <i class="fas fa-heart" id="life-2"></i>
+                    <i class="fas fa-heart" id="life-3"></i>
+                </div>
+                <!-- Score -->
+                <div class="flex items-center gap-1 text-yellow-400 text-sm font-bold">
+                    <span id="game-score">0</span> <i class="fas fa-star"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full bg-gray-700 h-2 rounded-full mb-6 overflow-hidden relative">
+            <div id="timer-bar" class="bg-gradient-to-r from-green-400 to-blue-500 h-full w-full transition-all duration-1000 linear"></div>
+        </div>
+
+        <!-- Question Card -->
+        <div class="glass-card p-8 mb-6 min-h-[200px] flex items-center justify-center text-center relative animate-float">
+            <div class="absolute -top-6 w-12 h-12 bg-white rounded-full flex items-center justify-center text-purple-600 font-bold border-4 border-purple-900 shadow-xl z-10">
+                <span id="q-number">1</span>
+            </div>
+            <h2 id="q-text" class="text-xl font-bold leading-8">سوال در حال بارگذاری...</h2>
+        </div>
+
+        <!-- Hint Button -->
+        <div class="flex justify-end mb-2">
+            <button id="btn-hint" onclick="useHint()" class="glass-btn px-4 py-2 rounded-full text-xs text-yellow-300 border-yellow-300/30 flex items-center gap-2">
+                <span>حذف 2 گزینه (50 سکه)</span> <i class="fas fa-magic"></i>
+            </button>
+        </div>
+
+        <!-- Options -->
+        <div id="options-container" class="space-y-3 mt-auto mb-6">
+            <!-- Buttons injected via JS -->
+        </div>
+    </div>
+
+    <!-- 5. RESULT SCREEN -->
+    <div id="screen-result" class="screen justify-center items-center text-center bg-gray-900/90 backdrop-blur-xl">
+        <i id="result-icon" class="fas fa-trophy text-6xl text-yellow-400 mb-4 animate-bounce"></i>
+        <h2 id="result-title" class="text-3xl font-black mb-2">پیروزی!</h2>
+        <p class="text-gray-400 mb-8">نتیجه عملکرد شما</p>
+
+        <div class="glass-card w-full p-6 mb-8 flex justify-around">
+            <div class="flex flex-col">
+                <span class="text-xs text-gray-400">امتیاز کل</span>
+                <span id="end-score" class="text-3xl font-bold text-green-400">120</span>
+            </div>
+            <div class="w-px bg-white/10"></div>
+            <div class="flex flex-col">
+                <span class="text-xs text-gray-400">سکه دریافتی</span>
+                <span id="end-coins" class="text-3xl font-bold text-yellow-400">+25</span>
+            </div>
+        </div>
+
+        <div class="w-full space-y-3">
+            <button onclick="startGame(lastCategory)" class="bg-green-500 hover:bg-green-600 w-full py-4 rounded-xl font-bold shadow-lg transition text-white">
+                <i class="fas fa-redo ml-2"></i> بازی مجدد
+            </button>
+            <button onclick="goHome()" class="glass-btn w-full py-4 rounded-xl font-bold">
+                <i class="fas fa-home ml-2"></i> بازگشت به منو
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="absolute bottom-10 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-4 py-2 rounded-full text-sm shadow-2xl opacity-0 transition-opacity pointer-events-none z-50 flex items-center gap-2">
+        <i class="fas fa-check-circle text-green-400"></i>
+        <span id="toast-msg">پیام سیستم</span>
+    </div>
+
+</div>
+
+<script>
+    // --- DATABASE ---
+    const questionsDB = {
+        general: [
+            { q: "پایتخت ایتالیا کدام است؟", opts: ["میلان", "رم", "ونیز", "تورین"], a: 1 },
+            { q: "کدام رنگ نماد صلح است؟", opts: ["قرمز", "سفید", "سبز", "آبی"], a: 1 },
+            { q: "واحد پول روسیه چیست؟", opts: ["یورو", "دلار", "روبل", "پوند"], a: 2 },
+            { q: "بزرگترین حیوان خشکی؟", opts: ["کرگدن", "فیل آفریقایی", "زرافه", "خرس"], a: 1 },
+            { q: "نزدیک‌ترین سیاره به خورشید؟", opts: ["زهره", "مریخ", "عطارد", "زمین"], a: 2 },
+            { q: "فرمول شیمیایی آب؟", opts: ["CO2", "H2O", "O2", "NaCl"], a: 1 },
+            { q: "بلندترین قله جهان؟", opts: ["دماوند", "کلیمانجارو", "اورست", "کی۲"], a: 2 },
+            { q: "سریع‌ترین حیوان خشکی؟", opts: ["شیر", "اسب", "یوزپلنگ", "غزال"], a: 2 },
+            { q: "خالق نقاشی مونالیزا؟", opts: ["پیکاسو", "داوینچی", "ونگوگ", "میکل‌آنژ"], a: 1 },
+            { q: "بزرگترین اقیانوس جهان؟", opts: ["اطلس", "هند", "آرام", "منجمد شمالی"], a: 2 }
+        ],
+        sport: [
+            { q: "تعداد بازیکنان فوتبال در زمین؟", opts: ["11", "10", "12", "9"], a: 0 },
+            { q: "ورزش ملی ژاپن چیست؟", opts: ["کاراته", "جودو", "سومو", "کندو"], a: 2 },
+            { q: "مهد فوتبال کدام کشور است؟", opts: ["برزیل", "آلمان", "انگلستان", "فرانسه"], a: 2 },
+            { q: "قهرمان جام جهانی ۲۰۱۸؟", opts: ["کرواسی", "برزیل", "آلمان", "فرانسه"], a: 3 },
+            { q: "تعداد حلقه‌های المپیک؟", opts: ["۴", "۵", "۶", "۷"], a: 1 },
+            { q: "مدت زمان یک بازی فوتبال؟", opts: ["۴۵ دقیقه", "۹۰ دقیقه", "۱۰۰ دقیقه", "۸۰ دقیقه"], a: 1 },
+            { q: "پر افتخارترین تیم ملی والیبال جهان؟", opts: ["برزیل", "روسیه", "آمریکا", "ایتالیا"], a: 0 },
+            { q: "توپ کدام ورزش سنگین‌تر است؟", opts: ["فوتبال", "والیبال", "بسکتبال", "بولینگ"], a: 3 }
+        ],
+        history: [
+            { q: "سازنده اهرام مصر چه کسانی بودند؟", opts: ["فراعنه", "ایرانیان", "یونانیان", "رومیان"], a: 0 },
+            { q: "ناپلئون بناپارت اهل کدام کشور بود؟", opts: ["انگلستان", "آلمان", "فرانسه", "ایتالیا"], a: 2 },
+            { q: "اولین انسانی که پا روی ماه گذاشت؟", opts: ["گاگارین", "آرمسترانگ", "آلدرین", "تسلا"], a: 1 },
+            { q: "جنگ جهانی دوم در چه سالی آغاز شد؟", opts: ["۱۹۱۴", "۱۹۳۹", "۱۹۴۵", "۱۹۴۰"], a: 1 },
+            { q: "کاشف قاره آمریکا؟", opts: ["کریستف کلمب", "واسکودوگاما", "ماژلان", "مارکوپولو"], a: 0 },
+            { q: "سلسله هخامنشیان توسط چه کسی تاسیس شد؟", opts: ["داریوش", "خشایارشا", "کوروش کبیر", "کمبوجیه"], a: 2 },
+            { q: "پایتخت ایران در زمان صفویه؟", opts: ["شیراز", "تبریز", "اصفهان", "قزوین"], a: 2 }
+        ]
+    };
+
+    // --- STATE MANAGEMENT ---
+    const App = {
+        user: {
+            name: "مهمان",
+            coins: 100,
+            settings: { sound: true },
+            highScore: 0
+        },
+        game: {
+            score: 0,
+            lives: 3,
+            timer: null,
+            timerValue: 15, // seconds
+            questions: [],
+            currentQIndex: 0,
+            isPlaying: false
+        }
+    };
+
+    let lastCategory = 'general';
+
+    // --- INITIALIZATION ---
+    window.onload = () => {
+        loadUserData();
+        setTimeout(() => {
+            document.getElementById('screen-splash').classList.remove('active');
+            goHome();
+        }, 2000);
+    };
+
+    function loadUserData() {
+        const saved = localStorage.getItem('quizApp_data');
+        if (saved) {
+            const parsed = JSON.parse(saved);
+            // Merge to ensure new fields exist if old data exists
+            App.user = { ...App.user, ...parsed };
+        }
+        updateUI();
+    }
+
+    function saveUserData() {
+        localStorage.setItem('quizApp_data', JSON.stringify(App.user));
+        updateUI();
+    }
+
+    function updateUI() {
+        // Home
+        document.getElementById('home-username').innerText = App.user.name;
+        document.getElementById('home-coins').innerText = App.user.coins;
+        document.getElementById('home-avatar').src = getAvatarUrl(App.user.name);
+
+        // Settings
+        document.getElementById('input-username').value = App.user.name;
+        document.getElementById('settings-avatar').src = getAvatarUrl(App.user.name);
+        document.getElementById('toggle-sound').checked = App.user.settings.sound;
+    }
+
+    function getAvatarUrl(name) {
+        return `https://api.dicebear.com/9.x/avataaars/svg?seed=${name}&backgroundColor=b6e3f4,c0aede,d1d4f9`;
+    }
+
+    // --- NAVIGATION ---
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        playSound('click');
+    }
+
+    function goHome() { showScreen('screen-home'); }
+    function goToSettings() { showScreen('screen-settings'); }
+
+    function showLeaderboard() {
+        renderLeaderboard();
+        showScreen('screen-leaderboard');
+    }
+
+    // --- SETTINGS LOGIC ---
+    function saveProfile() {
+        const newName = document.getElementById('input-username').value.trim();
+        const soundState = document.getElementById('toggle-sound').checked;
+
+        if (newName) App.user.name = newName;
+        App.user.settings.sound = soundState;
+
+        saveUserData();
+        showToast("تنظیمات ذخیره شد");
+        setTimeout(goHome, 500);
+    }
+
+    function resetData() {
+        if(confirm("آیا مطمئن هستید؟ تمام سکه‌ها و امتیازات حذف می‌شوند.")) {
+            localStorage.removeItem('quizApp_data');
+            location.reload();
+        }
+    }
+
+    // --- GAME LOGIC ---
+    function startGame(category) {
+        if (category === 'daily') category = 'general'; // Simplify for demo
+        lastCategory = category;
+
+        App.game.score = 0;
+        App.game.lives = 3;
+        App.game.currentQIndex = 0;
+        App.game.isPlaying = true;
+
+        // Clone and shuffle questions
+        const pool = questionsDB[category] || questionsDB['general'];
+        // Deep copy
+        App.game.questions = JSON.parse(JSON.stringify(pool)).sort(() => 0.5 - Math.random());
+
+        document.getElementById('game-category-badge').innerText = category === 'general' ? 'اطلاعات عمومی' : (category === 'sport' ? 'ورزشی' : 'تاریخ');
+        document.getElementById('game-score').innerText = '0';
+        updateLivesUI();
+
+        showScreen('screen-game');
+        loadQuestion();
+    }
+
+    function updateLivesUI() {
+        for(let i=1; i<=3; i++) {
+            const el = document.getElementById(`life-${i}`);
+            if (i <= App.game.lives) {
+                el.classList.remove('text-gray-600');
+                el.classList.add('text-red-500');
+            } else {
+                el.classList.remove('text-red-500');
+                el.classList.add('text-gray-600');
+            }
+        }
+    }
+
+    function loadQuestion() {
+        if (App.game.lives <= 0) {
+            endGame(false);
+            return;
+        }
+        if (App.game.currentQIndex >= App.game.questions.length) {
+            endGame(true);
+            return;
+        }
+
+        const q = App.game.questions[App.game.currentQIndex];
+
+        // UI Updates
+        document.getElementById('q-number').innerText = App.game.currentQIndex + 1;
+        document.getElementById('q-text').innerText = q.q;
+
+        // Reset 50/50 Button
+        const btnHint = document.getElementById('btn-hint');
+        btnHint.disabled = false;
+        btnHint.classList.remove('opacity-50', 'cursor-not-allowed');
+
+        const container = document.getElementById('options-container');
+        container.innerHTML = ''; // Clear previous options
+
+        q.opts.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'glass-btn w-full p-4 rounded-xl text-right font-medium hover:bg-white/10 transition-all duration-300 relative overflow-hidden flex justify-between items-center group option-btn';
+            btn.innerHTML = `<span>${opt}</span> <i class="fas fa-chevron-left opacity-0 group-hover:opacity-100 transition"></i>`;
+            btn.onclick = () => checkAnswer(index, btn);
+            btn.dataset.index = index; // For 50/50 logic
+            container.appendChild(btn);
+        });
+
+        startTimer();
+    }
+
+    function startTimer() {
+        clearInterval(App.game.timer);
+        App.game.timerValue = 15;
+        const bar = document.getElementById('timer-bar');
+
+        bar.style.transition = 'none';
+        bar.style.width = '100%';
+
+        // Trigger reflow
+        void bar.offsetWidth;
+
+        bar.style.transition = 'width 15s linear';
+        bar.style.width = '0%';
+
+        App.game.timer = setInterval(() => {
+            App.game.timerValue--;
+            if (App.game.timerValue <= 0) {
+                clearInterval(App.game.timer);
+                handleTimeOut();
+            }
+        }, 1000);
+    }
+
+    function handleTimeOut() {
+        playSound('wrong');
+        App.game.lives--;
+        updateLivesUI();
+        showToast("زمان تمام شد!");
+
+        // Disable all buttons
+        const buttons = document.querySelectorAll('.option-btn');
+        buttons.forEach(b => b.disabled = true);
+
+        // Show correct answer
+        const q = App.game.questions[App.game.currentQIndex];
+        buttons[q.a].classList.add('bg-green-500/50', 'border-green-500');
+
+        setTimeout(() => {
+            App.game.currentQIndex++;
+            loadQuestion();
+        }, 1500);
+    }
+
+    function checkAnswer(selectedIndex, btnElement) {
+        clearInterval(App.game.timer);
+
+        // Disable all buttons
+        const buttons = document.querySelectorAll('.option-btn');
+        buttons.forEach(b => b.disabled = true);
+
+        const q = App.game.questions[App.game.currentQIndex];
+        const isCorrect = selectedIndex === q.a;
+
+        if (isCorrect) {
+            playSound('correct');
+            btnElement.classList.remove('glass-btn');
+            btnElement.classList.add('bg-green-500', 'border-green-400');
+            App.game.score += 10 + Math.ceil(App.game.timerValue); // Bonus for speed
+        } else {
+            playSound('wrong');
+            btnElement.classList.remove('glass-btn');
+            btnElement.classList.add('bg-red-500', 'border-red-400');
+
+            // Highlight correct one
+            buttons[q.a].classList.add('bg-green-500/50', 'border-green-500');
+
+            App.game.lives--;
+            updateLivesUI();
+        }
+
+        document.getElementById('game-score').innerText = App.game.score;
+
+        setTimeout(() => {
+            App.game.currentQIndex++;
+            loadQuestion();
+        }, 1500);
+    }
+
+    function useHint() {
+        if (App.user.coins < 50) {
+            showToast("سکه کافی نیست!");
+            return;
+        }
+
+        // Deduct coins
+        App.user.coins -= 50;
+        saveUserData();
+
+        const q = App.game.questions[App.game.currentQIndex];
+        const buttons = Array.from(document.querySelectorAll('.option-btn'));
+
+        // Filter wrong answers
+        const wrongButtons = buttons.filter(b => parseInt(b.dataset.index) !== q.a);
+
+        // Randomly select 2 to hide
+        const toHide = wrongButtons.sort(() => 0.5 - Math.random()).slice(0, 2);
+
+        toHide.forEach(b => {
+            b.style.opacity = '0';
+            b.style.pointerEvents = 'none';
+        });
+
+        playSound('magic');
+        const btnHint = document.getElementById('btn-hint');
+        btnHint.disabled = true;
+        btnHint.classList.add('opacity-50', 'cursor-not-allowed');
+    }
+
+    function endGame(completed) {
+        clearInterval(App.game.timer);
+        App.game.isPlaying = false;
+
+        const resultTitle = document.getElementById('result-title');
+        const resultIcon = document.getElementById('result-icon');
+
+        if (completed && App.game.lives > 0) {
+            resultTitle.innerText = "پیروزی!";
+            resultTitle.className = "text-3xl font-black mb-2 text-white";
+            resultIcon.className = "fas fa-trophy text-6xl text-yellow-400 mb-4 animate-bounce";
+            playSound('win');
+        } else {
+            resultTitle.innerText = "باختید!";
+            resultTitle.className = "text-3xl font-black mb-2 text-red-500";
+            resultIcon.className = "fas fa-heart-broken text-6xl text-red-500 mb-4 animate-pulse";
+            playSound('gameover');
+        }
+
+        const coinsEarned = Math.floor(App.game.score / 10);
+        document.getElementById('end-score').innerText = App.game.score;
+        document.getElementById('end-coins').innerText = '+' + coinsEarned;
+
+        // Save Data
+        App.user.coins += coinsEarned;
+
+        // Save Highscore to leaderboard logic (simplified)
+        saveHighscore(App.game.score);
+        saveUserData();
+
+        showScreen('screen-result');
+    }
+
+    function saveHighscore(score) {
+        let leaderboard = JSON.parse(localStorage.getItem('quizApp_leaderboard') || '[]');
+        leaderboard.push({ name: App.user.name, score: score, date: new Date().toISOString() });
+        leaderboard.sort((a, b) => b.score - a.score);
+        leaderboard = leaderboard.slice(0, 10); // Keep top 10
+        localStorage.setItem('quizApp_leaderboard', JSON.stringify(leaderboard));
+    }
+
+    function renderLeaderboard() {
+        const list = document.getElementById('leaderboard-list');
+        const data = JSON.parse(localStorage.getItem('quizApp_leaderboard') || '[]');
+
+        list.innerHTML = '';
+        if (data.length === 0) {
+            list.innerHTML = '<p class="text-center text-gray-500 text-sm">هنوز رکوردی ثبت نشده است</p>';
+            return;
+        }
+
+        data.forEach((item, idx) => {
+            const row = document.createElement('div');
+            row.className = "flex justify-between items-center bg-white/5 p-3 rounded-lg border border-white/5";
+            let rankColor = "text-gray-400";
+            if(idx === 0) rankColor = "text-yellow-400";
+            if(idx === 1) rankColor = "text-gray-300";
+            if(idx === 2) rankColor = "text-orange-400";
+
+            const rankSpan = document.createElement('span');
+            rankSpan.className = `font-bold w-8 ${rankColor}`;
+            rankSpan.textContent = `#${idx+1}`;
+
+            const nameSpan = document.createElement('span');
+            nameSpan.className = "flex-1 text-right truncate pl-2";
+            nameSpan.textContent = item.name;
+
+            const scoreSpan = document.createElement('span');
+            scoreSpan.className = "font-mono font-bold text-purple-400";
+            scoreSpan.textContent = item.score;
+
+            row.appendChild(rankSpan);
+            row.appendChild(nameSpan);
+            row.appendChild(scoreSpan);
+
+            list.appendChild(row);
+        });
+    }
+
+    function confirmExit() {
+        if(confirm("آیا می‌خواهید از بازی خارج شوید؟")) {
+            clearInterval(App.game.timer);
+            goHome();
+        }
+    }
+
+    // --- UTILS ---
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        document.getElementById('toast-msg').innerText = msg;
+        t.classList.remove('opacity-0', 'translate-y-10');
+        t.classList.add('opacity-100', 'translate-y-0');
+        setTimeout(() => {
+            t.classList.add('opacity-0', 'translate-y-10');
+            t.classList.remove('opacity-100', 'translate-y-0');
+        }, 3000);
+    }
+
+    function playSound(type) {
+        if (!App.user.settings.sound) return;
+
+        // Using AudioContext or simple Audio elements with Data URIs or CDN
+        // For simplicity in this demo, we will use placeholders or short beeps if possible
+        // Ideally, we'd have files. Since we don't, I'll log or use simple beeps.
+        // For a "complete" feel, let's use some free CDN sounds.
+
+        const sounds = {
+            click: 'https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3',
+            correct: 'https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3',
+            wrong: 'https://assets.mixkit.co/active_storage/sfx/2572/2572-preview.mp3',
+            win: 'https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3', // Reusing correct for now or find better
+            gameover: 'https://assets.mixkit.co/active_storage/sfx/2572/2572-preview.mp3',
+            magic: 'https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3'
+        };
+
+        if(sounds[type]) {
+            const audio = new Audio(sounds[type]);
+            audio.volume = 0.5;
+            audio.play().catch(e => console.log('Audio play failed', e));
+        }
+    }
+</script>
+</body>
+</html>
